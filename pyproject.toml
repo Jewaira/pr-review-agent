@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pr-review-agent"
+version = "0.1.0"
+description = "AI pull-request reviewer: runs the tests in a sandbox, lints the changed lines, asks a model to review the diff, and comments only where it can point at a line. With a seeded-bug benchmark."
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "Jewaira" }]
+license = { text = "MIT" }
+dependencies = [
+    "pydantic>=2.7",
+    "httpx>=0.27",
+    "ruff>=0.6",
+    "pytest>=8",
+]
+
+[project.optional-dependencies]
+llm = ["langchain>=1.5,<2", "langchain-core>=1.9,<2", "langchain-anthropic", "langchain-openai", "langchain-ollama"]
+dev = ["pytest-timeout>=2.3"]
+
+[tool.setuptools]
+packages = ["reviewer", "bench"]
+
+[tool.setuptools.package-data]
+bench = ["base/billing/*.py", "base/tests/*.py"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+timeout = 300
+
+[tool.ruff]
+line-length = 130
+extend-exclude = ["bench/base"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B"]
+ignore = ["E501", "E731", "E741", "B008"]

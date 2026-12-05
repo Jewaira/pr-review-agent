@@ -1,0 +1,47 @@
+name: "AI pull request review"
+description: "Runs the PR's tests in a sandbox, lints the changed lines, and asks a model to review the diff. Posts comments only; never approves."
+branding:
+  icon: "eye"
+  color: "blue"
+inputs:
+  model:
+    description: "Model for the llm reviewer, e.g. anthropic:claude-sonnet-5-5, openai:<model>, ollama:qwen2.5-coder:7b"
+    default: "anthropic:claude-sonnet-5-5"
+  reviewers:
+    description: "Comma-separated: tests, ruff, llm"
+    default: "tests,ruff,llm"
+  min-confidence:
+    description: "Drop findings the model is less sure about than this"
+    default: "0.6"
+  max-comments:
+    description: "At most this many line comments per review"
+    default: "10"
+  sandbox:
+    description: "local (process limits, no secrets in env) or docker (also no network)"
+    default: "local"
+  test-timeout:
+    description: "Seconds before the test run is killed"
+    default: "300"
+runs:
+  using: composite
+  steps:
+    - name: Install the reviewer
+      shell: bash
+      run: |
+        if [[ ",${{ inputs.reviewers }}," == *",llm,"* ]]; then
+          python -m pip install -q "${{ github.action_path }}[llm]"
+        else
+          python -m pip install -q "${{ github.action_path }}"
+        fi
+    - name: Review
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+      run: >
+        python -m reviewer.cli github
+        --model "${{ inputs.model }}"
+        --reviewers "${{ inputs.reviewers }}"
+        --min-confidence "${{ inputs.min-confidence }}"
+        --max-comments "${{ inputs.max-comments }}"
+        --sandbox "${{ inputs.sandbox }}"
+        --test-timeout "${{ inputs.test-timeout }}"
