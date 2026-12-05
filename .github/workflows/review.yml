@@ -1,0 +1,32 @@
+# Reviews pull requests to this repository with the action in this repository.
+# Uses `pull_request` (not `pull_request_target`), so code from a fork never runs with this repo's secrets.
+name: Review
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the project's own dependencies (the tests need them)
+        run: pip install -e ".[dev]"
+      - name: Review
+        uses: ./
+        with:
+          # the llm reviewer runs only when an API key is configured
+          reviewers: ${{ secrets.ANTHROPIC_API_KEY != '' && 'tests,ruff,llm' || 'tests,ruff' }}
+          test-timeout: "600"
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
